@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>P‑Plex VIP Command Center</title>
+	<style>
+		body {
+			font-family: Arial, sans-serif;
+			background: #0d0d0d;
+			color: #fff;
+			margin: 0;
+		}
+
+		header {
+			background: #111;
+			padding: 1rem;
+			text-align: center;
+			border-bottom: 2px solid #444;
+		}
+
+		header h1 {
+			color: #ffcc33;
+			margin: 0;
+		}
+
+		.section {
+			padding: 1rem;
+			border-bottom: 1px solid #222;
+		}
+
+		.section h2 {
+			color: #ffcc33;
+			font-size: 1.1rem;
+			margin-bottom: 0.5rem;
+		}
+
+		.hotel {
+			padding: 0.5rem 0;
+			border-bottom: 1px dashed #333;
+		}
+
+		.hotel:last-child {
+			border: none;
+		}
+
+		.button-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+		}
+
+		button {
+			background: #222;
+			border: 1px solid #555;
+			color: #fff;
+			padding: 0.4rem 0.8rem;
+			border-radius: 5px;
+			cursor: pointer;
+		}
+
+		button:hover {
+			background: #333;
+		}
+
+		.tip {
+			background: #1a1a1a;
+			padding: 0.8rem;
+			border-radius: 5px;
+			border: 1px solid #333;
+			color: #ffcc33;
+		}
+
+		footer {
+			padding: 1rem;
+			font-size: 0.8rem;
+			text-align: center;
+			color: #777;
+		}
+	</style>
+</head>
+
+<body>
+
+	<header>
+		<h1>🎩 P‑Plex — The One‑upsman VIP Command Center</h1>
+	</header>
+
+	<section class="section">
+		<h2>🏨 Live Hotel Watchlist</h2>
+		<div id="hotels"></div>
+	</section>
+
+	<section class="section">
+		<h2>⚡ Quick Commands</h2>
+		<div class="button-row">
+			<button onclick="window.open('https://www.google.com/travel/hotels','_blank')">Find me a deal</button>
+			<button onclick="window.open('https://www.google.com/search?q=travel+ideas','_blank')">Travel ideas</button>
+			<button onclick="window.open('https://news.google.com','_blank')">Today’s top news</button>
+			<button onclick="window.open('https://weather.com','_blank')">Check weather</button>
+		</div>
+	</section>
+
+	<section class="section">
+		<h2>🎯 One‑upsman Tip of the Day</h2>
+		<div class="tip" id="tipBox"></div>
+	</section>
+
+	<section class="section">
+		<h2>💬 Direct Chat</h2>
+		<p>Tap below to return to P‑Plex chat:</p>
+		<button onclick="window.open('https://www.perplexity.ai','_blank')">Open Chat</button>
+	</section>
+
+	<footer>Auto‑refresh on open — live data every time.</footer>
+
+	<script>
+		/* ================================
+   🛠 EASY EDIT HOTEL WATCHLIST
+   Change these to whatever hotels you like.
+   Each item: { name: "Hotel Name", location: "City, State" }
+================================= */
+
+		const hotelsList = [
+			{ name: "Four Seasons Seattle", location: "Seattle, WA" },
+			{ name: "Cedarbrook Lodge", location: "Seattle, WA" },
+			{ name: "Salish Lodge & Spa", location: "Snoqualmie, WA" },
+			{ name: "Edgewater Hotel Seattle", location: "Seattle, WA" },
+			{ name: "Courtyard Seattle Federal Way", location: "Federal Way, WA" }
+		];
+
+		/* ================================
+		   🔌 API SETTINGS
+		   Sign up at RapidAPI for "Booking.com API"
+		   and replace with your key + endpoint here.
+		================================= */
+
+		const API_KEY = "c8ba1fad48msh0ecd390ab7ab400p1da659jsna635873e1d4f"; // 🔑 Replace with your RapidAPI key
+		const API_URL = "https://booking-com15.p.rapidapi.com/api/v1/hotels/searchHotels";
+
+		/* ================================
+		   🌐 Fetch & Display Live Prices
+		================================= */
+		async function fetchHotelPrice(hotel) {
+			try {
+				const res = await fetch(`${API_URL}?query=${encodeURIComponent(hotel.name)} ${encodeURIComponent(hotel.location)}&locale=en-us&currency=USD`, {
+					method: "GET",
+					headers: {
+						"x-rapidapi-key": API_KEY,
+						"x-rapidapi-host": "booking-com15.p.rapidapi.com"
+					}
+				});
+				const data = await res.json();
+				if (data && data.data && data.data.hotels && data.data.hotels.length > 0) {
+					const price = data.data.hotels[0].price ? `$${data.data.hotels[0].price}` : "Price unavailable";
+					return price;
+				}
+				return "Price unavailable";
+			} catch (err) {
+				console.error(err);
+				return "Error fetching price";
+			}
+		}
+
+		async function renderHotels() {
+			const container = document.getElementById("hotels");
+			container.innerHTML = "Loading live prices...";
+			let output = "";
+			for (let hotel of hotelsList) {
+				const price = await fetchHotelPrice(hotel);
+				output += `<div class="hotel"><strong>${hotel.name}</strong> — ${price}</div>`;
+			}
+			container.innerHTML = output;
+		}
+
+		/* ================================
+		   🎯 Tip of the Day
+		================================= */
+		const tips = [
+			"Book hotels on Sunday nights for lower rates.",
+			"Clear cookies before booking to avoid price hikes.",
+			"Flexible dates can save up to 30%.",
+			"Use loyalty programs for free perks.",
+			"Midweek stays are often cheaper."
+		];
+
+		function renderTip() {
+			const tipBox = document.getElementById("tipBox");
+			const index = new Date().getDay() % tips.length;
+			tipBox.innerText = tips[index];
+		}
+
+		/* ================================
+		   🚀 Load Everything on Open
+		================================= */
+		window.onload = () => {
+			renderHotels();
+			renderTip();
+		};
+	</script>
+
+</body>
+
+</html>
+
